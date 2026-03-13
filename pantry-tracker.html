@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pantry Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link rel="manifest" href="data:application/json,{%22name%22:%22Pantry%20Tracker%22,%22short_name%22:%22Pantry%22,%22description%22:%22Manage%20your%20family%20pantry%20with%20ease%22,%22start_url%22:%22/%22,%22display%22:%22standalone%22,%22background_color%22:%22%23f7f3ee%22,%22theme_color%22:%22%235b7a5e%22,%22scope%22:%22/%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270%200%20192%20192%27><rect fill=%27%235b7a5e%27 width=%27192%27 height=%27192%27/><path fill=%27%23f7f3ee%27 d=%27M48%2040h96c4.4%200%208%203.6%208%208v96c0%204.4-3.6%208-8%208H48c-4.4%200-8-3.6-8-8V48c0-4.4%203.6-8%208-8zm8%2016v80h80V56H56zm20%2020h40v8H76v-8zm0%2020h40v8H76v-8zm0%2020h40v8H76v-8z%27/></svg>%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22,%22purpose%22:%22any%22},{%22src%22:%22data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270%200%20512%20512%27><rect fill=%27%235b7a5e%27 width=%27512%27 height=%27512%27/><path fill=%27%23f7f3ee%27 d=%27M128%20104h256c8.8%200%2016%207.2%2016%2016v240c0%208.8-7.2%2016-16%2016H128c-8.8%200-16-7.2-16-16V120c0-8.8%207.2-16%2016-16zm16%2032v208h224V136H144zm40%2040h80v16h-80v-16zm0%2040h80v16h-80v-16zm0%2040h80v16h-80v-16z%27/></svg>%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22,%22purpose%22:%22any%22}],%22screenshots%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270%200%20540%20720%27><rect fill=%27%23f7f3ee%27 width=%27540%27 height=%27720%27/><rect fill=%27%235b7a5e%27 y=%270%27 width=%27540%27 height=%2760%27/><text x=%27270%27 y=%2745%27 text-anchor=%27middle%27 fill=%27%23f7f3ee%27 font-size=%2724%27 font-family=%27DM%20Sans%27 font-weight=%27bold%27>Pantry%20Tracker</text></svg>%22,%22sizes%22:%22540x720%22,%22type%22:%22image/svg+xml%22,%22form_factor%22:%22narrow%22}],%22categories%22:[%22productivity%22,%22utilities%22],%22screenshots%22:[]}">
+  <meta name="theme-color" content="#5b7a5e">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; margin: 0; }
+    .font-display { font-family: 'Playfair Display', serif; }
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; opacity: 0; }
+    @keyframes fadeIn { to { opacity: 1; } }
+    .slide-up { animation: slideUp 0.5s ease-out forwards; opacity: 0; transform: translateY(12px); }
+    @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+    .stock-pulse { animation: stockPulse 2s ease-in-out infinite; }
+    @keyframes stockPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .tag-chip { transition: all 0.2s ease; }
+    .tag-chip:hover { transform: translateY(-1px); }
+    .item-card { transition: all 0.25s ease; }
+    .item-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.08); }
+    input:focus, select:focus { outline: none; }
+    .tab-active { border-bottom: 3px solid; }
+    .toast-enter { animation: toastIn 0.3s ease-out; }
+    @keyframes toastIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c4b5a0; border-radius: 3px; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app-wrapper" class="h-full w-full overflow-auto" style="background-color: #f7f3ee;"><!-- Toast Container -->
+   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div><!-- Login Screen -->
+   <div id="login-screen" class="h-full flex items-center justify-center p-4">
+    <div class="slide-up w-full max-w-sm">
+     <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style="background-color: #5b7a5e;"><i data-lucide="warehouse" style="color: #f7f3ee; width: 32px; height: 32px;"></i>
+      </div>
+      <h1 id="login-title" class="font-display text-3xl font-bold" style="color: #2c2c2c;">Pantry Tracker</h1>
+      <p class="mt-2" style="color: #7a7067;">Sign in to manage your pantry</p>
+     </div>
+     <form id="login-form" class="space-y-4">
+      <div><label for="username-input" class="block text-sm font-medium mb-1" style="color: #2c2c2c;">Your Name</label> <input id="username-input" type="text" placeholder="Enter your name" required class="w-full px-4 py-3 rounded-xl border-2 text-base" style="border-color: #d4c9b8; background: #ffffff; color: #2c2c2c;" onfocus="this.style.borderColor='#5b7a5e'" onblur="this.style.borderColor='#d4c9b8'">
+      </div><button type="submit" class="w-full py-3 rounded-xl font-semibold text-base transition-all" style="background-color: #5b7a5e; color: #f7f3ee;" onmouseover="this.style.backgroundColor='#4a6a4d'" onmouseout="this.style.backgroundColor='#5b7a5e'"> Enter Pantry </button>
+     </form>
+     <div id="saved-users" class="mt-6"></div>
+    </div>
+   </div><!-- Main App -->
+   <div id="main-app" class="hidden h-full flex flex-col"><!-- Header -->
+    <header class="px-4 sm:px-6 py-4 flex items-center justify-between flex-shrink-0" style="background-color: #ffffff; border-bottom: 1px solid #e8e0d4;">
+     <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background-color: #5b7a5e;"><i data-lucide="warehouse" style="color: #f7f3ee; width: 18px; height: 18px;"></i>
+      </div>
+      <h1 id="app-title" class="font-display text-xl font-bold" style="color: #2c2c2c;">Pantry Tracker</h1>
+     </div>
+     <div class="flex items-center gap-3"><span id="user-badge" class="text-sm font-medium px-3 py-1 rounded-full" style="background-color: #e8e0d4; color: #5b7a5e;"></span> <button id="logout-btn" class="p-2 rounded-lg transition-all" style="color: #7a7067;" onmouseover="this.style.color='#c45c4a'" onmouseout="this.style.color='#7a7067'"> <i data-lucide="log-out" style="width: 18px; height: 18px;"></i> </button>
+     </div>
+    </header><!-- Search Bar -->
+    <div class="px-4 sm:px-6 py-3 flex-shrink-0" style="background-color: #ffffff;">
+     <div class="relative max-w-2xl mx-auto"><i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2" style="width: 18px; height: 18px; color: #a89e91;"></i> <input id="search-input" type="text" placeholder="Search items, tags..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 text-sm" style="border-color: #e8e0d4; background: #f7f3ee; color: #2c2c2c;" onfocus="this.style.borderColor='#5b7a5e'" onblur="this.style.borderColor='#e8e0d4'">
+     </div>
+    </div><!-- Tabs -->
+    <nav class="px-4 sm:px-6 flex gap-1 flex-shrink-0 overflow-x-auto" style="background-color: #ffffff; border-bottom: 1px solid #e8e0d4;" role="tablist"><button class="tab-btn tab-active px-4 py-3 text-sm font-semibold whitespace-nowrap" data-tab="floor" role="tab" style="color: #5b7a5e; border-color: #5b7a5e;"> <span id="tab-floor-label">Floor Pantry</span> </button> <button class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap" data-tab="basement" role="tab" style="color: #7a7067; border-color: transparent;"> <span id="tab-basement-label">Basement Pantry</span> </button> <button class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap" data-tab="fridge-inside" role="tab" style="color: #7a7067; border-color: transparent;"> <span id="tab-fridge-inside-label">Inside Fridge</span> </button> <button class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap" data-tab="fridge-outside" role="tab" style="color: #7a7067; border-color: transparent;"> <span id="tab-fridge-outside-label">Outside Fridge</span> </button> <button class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap" data-tab="grocery" role="tab" style="color: #7a7067; border-color: transparent;"> <span id="tab-grocery-label">Grocery List</span> </button> <button class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap" data-tab="tags" role="tab" style="color: #7a7067; border-color: transparent;"> Tags </button>
+    </nav><!-- Content Area -->
+    <main class="flex-1 overflow-auto p-4 sm:p-6">
+     <div class="max-w-4xl mx-auto"><!-- Add Item Form -->
+      <div id="add-item-section" class="mb-6 p-4 rounded-2xl" style="background-color: #ffffff; border: 1px solid #e8e0d4;">
+       <h2 class="font-semibold text-sm mb-3 flex items-center gap-2" style="color: #2c2c2c;"><i data-lucide="plus-circle" style="width: 16px; height: 16px; color: #5b7a5e;"></i> <span id="add-item-title">Add New Item</span></h2>
+       <form id="add-item-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label for="item-name" class="block text-xs font-medium mb-1" style="color: #7a7067;">Item Name</label> <input id="item-name" type="text" placeholder="e.g. Ketchup" required class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+        </div>
+        <div><label for="item-tag" class="block text-xs font-medium mb-1" style="color: #7a7067;">Tag</label>
+         <div class="flex gap-2"><select id="item-tag" class="flex-1 px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;"> <option value="">No tag</option> </select>
+         </div>
+        </div>
+        <div><label for="item-qty" class="block text-xs font-medium mb-1" style="color: #7a7067;">Quantity</label> <input id="item-qty" type="number" min="0" value="1" required class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+        </div>
+        <div><label for="item-threshold" class="block text-xs font-medium mb-1" style="color: #7a7067;">Low Stock At</label> <input id="item-threshold" type="number" min="0" value="2" class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+        </div>
+        <div class="sm:col-span-2 flex gap-3"><label for="item-location" class="block text-xs font-medium mb-1 sr-only">Location</label> <select id="item-location" class="flex-1 px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;"> <option value="floor">Floor Pantry</option> <option value="basement">Basement Pantry</option> <option value="fridge-inside">Inside Fridge</option> <option value="fridge-outside">Outside Fridge</option> <option value="grocery">Grocery List</option> </select> <button type="submit" id="add-item-btn" class="px-5 py-2 rounded-lg font-semibold text-sm transition-all flex items-center gap-2" style="background-color: #5b7a5e; color: #f7f3ee;" onmouseover="this.style.backgroundColor='#4a6a4d'" onmouseout="this.style.backgroundColor='#5b7a5e'"> <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add </button>
+        </div>
+       </form>
+      </div><!-- Request Snack Form (hidden by default) -->
+      <div id="request-snack-section" class="hidden mb-6 p-4 rounded-2xl" style="background-color: #ffffff; border: 1px solid #e8e0d4;">
+       <h2 class="font-semibold text-sm mb-3 flex items-center gap-2" style="color: #2c2c2c;"><i data-lucide="heart" style="width: 16px; height: 16px; color: #5b7a5e;"></i> <span>Request a Snack</span></h2>
+       <form id="request-snack-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label for="request-name" class="block text-xs font-medium mb-1" style="color: #7a7067;">Snack Name</label> <input id="request-name" type="text" placeholder="e.g. Chocolate Chip Cookies" required class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+        </div>
+        <div><label for="request-tag" class="block text-xs font-medium mb-1" style="color: #7a7067;">Tag</label> <select id="request-tag" class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;"> <option value="">No tag</option> </select>
+        </div>
+        <div><label for="request-qty" class="block text-xs font-medium mb-1" style="color: #7a7067;">Quantity</label> <input id="request-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+        </div>
+        <div class="sm:col-span-2"><label for="request-threshold" class="block text-xs font-medium mb-1" style="color: #7a7067;">Low Stock Alert At</label> <input id="request-threshold" type="number" min="0" value="2" class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+        </div>
+        <div class="sm:col-span-2 flex gap-3"><button type="submit" class="flex-1 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2" style="background-color: #5b7a5e; color: #f7f3ee;" onmouseover="this.style.backgroundColor='#4a6a4d'" onmouseout="this.style.backgroundColor='#5b7a5e'"> <i data-lucide="send" style="width: 14px; height: 14px;"></i> Send Request </button>
+        </div>
+       </form>
+      </div><!-- Quick Actions (hidden by default) -->
+      <div id="quick-actions-section" class="hidden mb-6 p-4 rounded-2xl" style="background-color: #ffffff; border: 1px solid #e8e0d4;">
+       <h2 class="font-semibold text-sm mb-3 flex items-center gap-2" style="color: #2c2c2c;"><i data-lucide="lightning" style="width: 16px; height: 16px; color: #5b7a5e;"></i> Quick Actions</h2><button id="add-low-stock-btn" class="w-full px-4 py-2.5 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2" style="background-color: #5b7a5e; color: #f7f3ee;" onmouseover="this.style.backgroundColor='#4a6a4d'" onmouseout="this.style.backgroundColor='#5b7a5e'"> <i data-lucide="plus" style="width: 16px; height: 16px;"></i> Add All Low Stock Items to Grocery List </button>
+      </div><!-- Tag Management (hidden by default) -->
+      <div id="tags-section" class="hidden mb-6">
+       <div class="p-4 rounded-2xl mb-4" style="background-color: #ffffff; border: 1px solid #e8e0d4;">
+        <h2 class="font-semibold text-sm mb-3 flex items-center gap-2" style="color: #2c2c2c;"><i data-lucide="tag" style="width: 16px; height: 16px; color: #5b7a5e;"></i> Create Tag</h2>
+        <form id="add-tag-form" class="flex gap-3">
+         <div class="flex-1"><label for="tag-name-input" class="sr-only">Tag Name</label> <input id="tag-name-input" type="text" placeholder="e.g. Condiments, Canned Goods..." required class="w-full px-3 py-2 rounded-lg border text-sm" style="border-color: #e8e0d4; color: #2c2c2c; background: #f7f3ee;">
+         </div><button type="submit" class="px-5 py-2 rounded-lg font-semibold text-sm transition-all" style="background-color: #5b7a5e; color: #f7f3ee;" onmouseover="this.style.backgroundColor='#4a6a4d'" onmouseout="this.style.backgroundColor='#5b7a5e'"> Add Tag </button>
+        </form>
+       </div>
+       <div id="tags-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div><!-- Items Grid -->
+      <div id="items-container" class="space-y-3"></div><!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16">
+       <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style="background-color: #e8e0d4;"><i data-lucide="package-open" style="width: 32px; height: 32px; color: #a89e91;"></i>
+       </div>
+       <p class="font-semibold" style="color: #2c2c2c;">Nothing here yet</p>
+       <p class="text-sm mt-1" style="color: #7a7067;">Add items using the form above</p>
+      </div>
+     </div>
+    </main>
+   </div>
+  </div>
+  <script>
+    // ========== STATE ==========
+    let currentUser = null;
+    let allData = [];
+    let activeTab = 'floor';
+    let searchQuery = '';
+    let localTags = [];
+
+    const PRESET_USERS = ['Aaron Dawdy', 'Alisha Dawdy', 'Emilee Dawdy', 'Ethaniel Dawdy', 'Grayson Dawdy'];
+    const PRESET_TAGS = ['Condiment', 'Baking', 'Pasta & Grains', 'Condiments & Sauces', 'Oils & Vinegars', 'Spices & Herbs', 'Snacks', 'Breakfast', 'Frozen Pizza', 'Frozen Fruit', 'Frozen Treats', 'Cleaning Supplies', 'Paper Products', 'Pet Products', 'Grayson Personal Care', 'Ethaniel Personal Care', 'Emilee Personal Care', 'Alisha Personal Care', 'Aaron Personal Care', 'Dairy', 'Produce', 'Meat & Seafood', 'Deli', 'Drinks', 'Toiletries'];
+
+    const defaultConfig = {
+      app_title: 'Pantry Tracker',
+      floor_label: 'Floor Pantry',
+      basement_label: 'Basement Pantry',
+      fridge_inside_label: 'Inside Fridge',
+      fridge_outside_label: 'Outside Fridge',
+      grocery_list_label: 'Grocery List',
+      background_color: '#f7f3ee',
+      surface_color: '#ffffff',
+      text_color: '#2c2c2c',
+      primary_color: '#5b7a5e',
+      accent_color: '#c45c4a',
+      font_family: 'DM Sans',
+      font_size: 14
+    };
+
+    // ========== TOAST ==========
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast-enter px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg';
+      toast.style.backgroundColor = type === 'success' ? '#5b7a5e' : '#c45c4a';
+      toast.style.color = '#f7f3ee';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+    }
+
+    // ========== ELEMENT SDK ==========
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        const bg = config.background_color || defaultConfig.background_color;
+        const surface = config.surface_color || defaultConfig.surface_color;
+        const text = config.text_color || defaultConfig.text_color;
+        const primary = config.primary_color || defaultConfig.primary_color;
+        const accent = config.accent_color || defaultConfig.accent_color;
+        const font = config.font_family || defaultConfig.font_family;
+        const fontSize = config.font_size || defaultConfig.font_size;
+
+        document.getElementById('app-wrapper').style.backgroundColor = bg;
+        document.querySelectorAll('[style*="background-color: #ffffff"], [style*="background-color: #fff"]').forEach(el => {
+          if (el.id !== 'app-wrapper') el.style.backgroundColor = surface;
+        });
+
+        document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+        document.getElementById('login-title').textContent = config.app_title || defaultConfig.app_title;
+        document.getElementById('tab-floor-label').textContent = config.floor_label || defaultConfig.floor_label;
+        document.getElementById('tab-basement-label').textContent = config.basement_label || defaultConfig.basement_label;
+        document.getElementById('tab-fridge-inside-label').textContent = config.fridge_inside_label || defaultConfig.fridge_inside_label;
+        document.getElementById('tab-fridge-outside-label').textContent = config.fridge_outside_label || defaultConfig.fridge_outside_label;
+        document.getElementById('tab-grocery-label').textContent = config.grocery_list_label || defaultConfig.grocery_list_label;
+
+        document.body.style.fontFamily = `${font}, DM Sans, sans-serif`;
+        document.body.style.fontSize = `${fontSize}px`;
+
+        // Update location select options text
+        const locSelect = document.getElementById('item-location');
+        if (locSelect) {
+          locSelect.options[0].text = config.floor_label || defaultConfig.floor_label;
+          locSelect.options[1].text = config.basement_label || defaultConfig.basement_label;
+          locSelect.options[2].text = config.fridge_inside_label || defaultConfig.fridge_inside_label;
+          locSelect.options[3].text = config.fridge_outside_label || defaultConfig.fridge_outside_label;
+          locSelect.options[4].text = config.grocery_list_label || defaultConfig.grocery_list_label;
+        }
+
+        renderItems();
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.primary_color || defaultConfig.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+          { get: () => config.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } }
+        ],
+        borderables: [],
+        fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+        fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['floor_label', config.floor_label || defaultConfig.floor_label],
+        ['basement_label', config.basement_label || defaultConfig.basement_label],
+        ['fridge_inside_label', config.fridge_inside_label || defaultConfig.fridge_inside_label],
+        ['fridge_outside_label', config.fridge_outside_label || defaultConfig.fridge_outside_label],
+        ['grocery_list_label', config.grocery_list_label || defaultConfig.grocery_list_label]
+      ])
+    });
+
+    // ========== DATA SDK ==========
+    const dataHandler = {
+      onDataChanged(data) {
+        allData = data;
+        // Extract tags
+        const tagSet = new Set();
+        data.forEach(d => { if (d.type === 'tag') tagSet.add(d.name); });
+        localTags = [...tagSet].sort();
+        updateTagSelect();
+        renderItems();
+        renderTags();
+      }
+    };
+
+    (async () => {
+      const res = await window.dataSdk.init(dataHandler);
+      if (!res.isOk) console.error('Data SDK init failed');
+      else {
+        // Initialize preset tags if they don't exist
+        initializePresetTags();
+      }
+    })();
+
+    // ========== INITIALIZE PRESET TAGS ==========
+    async function initializePresetTags() {
+      // Check if any tags exist
+      const existingTags = allData.filter(d => d.type === 'tag');
+      if (existingTags.length > 0) return; // Tags already initialized
+
+      // Create all preset tags
+      for (const tagName of PRESET_TAGS) {
+        await window.dataSdk.create({
+          type: 'tag',
+          name: tagName,
+          location: '',
+          quantity: 0,
+          low_stock_threshold: 0,
+          tag: '',
+          added_by: 'System',
+          created_at: new Date().toISOString(),
+          on_grocery_list: false,
+          request_status: ''
+        });
+      }
+    }
+
+    // ========== LOGIN ==========
+    function renderSavedUsers() {
+      const container = document.getElementById('saved-users');
+      container.innerHTML = `
+        <p class="text-xs font-medium mb-2" style="color: #7a7067;">Quick Login</p>
+        <div class="flex flex-wrap gap-2">
+          ${PRESET_USERS.map(u => `<button class="quick-login-btn px-3 py-1.5 rounded-full text-sm font-medium transition-all" style="background-color: #e8e0d4; color: #5b7a5e;" onmouseover="this.style.backgroundColor='#5b7a5e'; this.style.color='#f7f3ee'" onmouseout="this.style.backgroundColor='#e8e0d4'; this.style.color='#5b7a5e'">${u}</button>`).join('')}
+        </div>`;
+      container.querySelectorAll('.quick-login-btn').forEach(btn => {
+        btn.addEventListener('click', () => loginAs(btn.textContent));
+      });
+    }
+
+    function loginAs(name) {
+      currentUser = name;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      document.getElementById('user-badge').textContent = name;
+      lucide.createIcons();
+      renderItems();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('username-input').value.trim();
+      if (name) loginAs(name);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentUser = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('username-input').value = '';
+      renderSavedUsers();
+    });
+
+    renderSavedUsers();
+
+    // ========== TABS ==========
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('tab-active');
+          b.style.color = '#7a7067';
+          b.style.borderColor = 'transparent';
+        });
+        btn.classList.add('tab-active');
+        btn.style.color = '#5b7a5e';
+        btn.style.borderColor = '#5b7a5e';
+
+        document.getElementById('add-item-section').classList.toggle('hidden', activeTab === 'tags');
+        document.getElementById('request-snack-section').classList.toggle('hidden', activeTab !== 'grocery');
+        document.getElementById('quick-actions-section').classList.toggle('hidden', activeTab !== 'grocery');
+        document.getElementById('tags-section').classList.toggle('hidden', activeTab !== 'tags');
+
+        // Set location dropdown to match tab
+        const locSelect = document.getElementById('item-location');
+        if (['floor', 'basement', 'fridge-inside', 'fridge-outside', 'grocery'].includes(activeTab)) {
+          locSelect.value = activeTab;
+        }
+
+        renderItems();
+      });
+    });
+
+    // ========== SEARCH ==========
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderItems();
+    });
+
+    // ========== TAG SELECT ==========
+    function updateTagSelect() {
+      const selects = [document.getElementById('item-tag'), document.getElementById('request-tag')];
+      selects.forEach(select => {
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">No tag</option>';
+        localTags.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t; opt.textContent = t;
+          select.appendChild(opt);
+        });
+        if (localTags.includes(currentVal)) select.value = currentVal;
+      });
+    }
+
+    // ========== ADD ITEM ==========
+    document.getElementById('add-item-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('item-name').value.trim();
+      const tag = document.getElementById('item-tag').value;
+      const qty = parseInt(document.getElementById('item-qty').value) || 0;
+      const threshold = parseInt(document.getElementById('item-threshold').value) || 2;
+      const location = document.getElementById('item-location').value;
+      if (!name) return;
+
+      if (allData.length >= 999) { showToast('Storage limit reached (999 items). Delete some items first.', 'error'); return; }
+
+      const btn = document.getElementById('add-item-btn');
+      btn.disabled = true; btn.textContent = 'Adding...';
+
+      const isGrocery = location === 'grocery';
+      const result = await window.dataSdk.create({
+        type: 'item',
+        name,
+        location,
+        quantity: isGrocery ? 0 : qty,
+        low_stock_threshold: threshold,
+        tag,
+        added_by: currentUser,
+        created_at: new Date().toISOString(),
+        on_grocery_list: isGrocery,
+        request_status: ''
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="plus" style="width:14px;height:14px;"></i> Add';
+      lucide.createIcons();
+
+      if (result.isOk) {
+        showToast(`${name} added!`);
+        document.getElementById('item-name').value = '';
+        document.getElementById('item-qty').value = '1';
+      } else {
+        showToast('Failed to add item', 'error');
+      }
+    });
+
+    // ========== REQUEST SNACK ==========
+    document.getElementById('request-snack-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('request-name').value.trim();
+      const tag = document.getElementById('request-tag').value;
+      const qty = parseInt(document.getElementById('request-qty').value) || 1;
+      const threshold = parseInt(document.getElementById('request-threshold').value) || 2;
+      if (!name) return;
+
+      if (allData.length >= 999) { showToast('Storage limit reached', 'error'); return; }
+
+      const btn = document.querySelector('#request-snack-form button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Sending...';
+
+      const result = await window.dataSdk.create({
+        type: 'request',
+        name,
+        location: 'grocery',
+        quantity: qty,
+        low_stock_threshold: threshold,
+        tag,
+        added_by: currentUser,
+        created_at: new Date().toISOString(),
+        on_grocery_list: false,
+        request_status: 'pending'
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="send" style="width:14px;height:14px;"></i> Send Request';
+      lucide.createIcons();
+
+      if (result.isOk) {
+        showToast(`Snack request sent!`);
+        document.getElementById('request-name').value = '';
+        document.getElementById('request-qty').value = '1';
+        document.getElementById('request-threshold').value = '2';
+      } else {
+        showToast('Failed to send request', 'error');
+      }
+    });
+
+    // ========== ADD TAG ==========
+    document.getElementById('add-tag-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('tag-name-input').value.trim();
+      if (!name) return;
+      if (localTags.includes(name)) { showToast('Tag already exists', 'error'); return; }
+      if (allData.length >= 999) { showToast('Storage limit reached', 'error'); return; }
+
+      const result = await window.dataSdk.create({
+        type: 'tag',
+        name,
+        location: '',
+        quantity: 0,
+        low_stock_threshold: 0,
+        tag: '',
+        added_by: currentUser,
+        created_at: new Date().toISOString(),
+        on_grocery_list: false,
+        request_status: ''
+      });
+
+      if (result.isOk) {
+        showToast(`Tag "${name}" created!`);
+        document.getElementById('tag-name-input').value = '';
+      } else {
+        showToast('Failed to create tag', 'error');
+      }
+    });
+
+    // ========== RENDER TAGS ==========
+    function renderTags() {
+      const container = document.getElementById('tags-list');
+      const tagRecords = allData.filter(d => d.type === 'tag');
+      const items = allData.filter(d => d.type === 'item');
+
+      if (tagRecords.length === 0) {
+        container.innerHTML = `<div class="sm:col-span-2 text-center py-8"><p class="text-sm" style="color: #7a7067;">No tags yet. Create one above!</p></div>`;
+        return;
+      }
+
+      const existingCards = new Map([...container.children].map(el => [el.dataset.tagId, el]));
+      const newIds = new Set();
+
+      tagRecords.forEach(tag => {
+        const id = tag.__backendId;
+        newIds.add(id);
+        const count = items.filter(i => i.tag === tag.name).length;
+        const isEmpty = count === 0;
+
+        if (existingCards.has(id)) {
+          const el = existingCards.get(id);
+          el.querySelector('.tag-card-name').textContent = tag.name;
+          el.querySelector('.tag-card-count').textContent = `${count} item${count !== 1 ? 's' : ''}`;
+          el.querySelector('.tag-card-empty').classList.toggle('hidden', !isEmpty);
+          el.querySelector('.tag-card-by').textContent = `by ${tag.added_by}`;
+          existingCards.delete(id);
+        } else {
+          const card = document.createElement('div');
+          card.dataset.tagId = id;
+          card.className = 'tag-chip p-4 rounded-xl';
+          card.style.cssText = `background-color: #ffffff; border: 1px solid ${isEmpty ? '#c45c4a' : '#e8e0d4'};`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <span class="tag-card-name font-semibold text-sm" style="color: #2c2c2c;">${tag.name}</span>
+              <button class="tag-delete-btn p-1 rounded-md transition-all" style="color: #a89e91;" onmouseover="this.style.color='#c45c4a'" onmouseout="this.style.color='#a89e91'">
+                <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+              </button>
+            </div>
+            <p class="tag-card-count text-xs" style="color: #7a7067;">${count} item${count !== 1 ? 's' : ''}</p>
+            <p class="tag-card-empty text-xs font-medium stock-pulse ${isEmpty ? '' : 'hidden'}" style="color: #c45c4a;">⚠ No items with this tag</p>`;
+          card.querySelector('.tag-delete-btn').addEventListener('click', () => confirmDeleteTag(tag));
+          container.appendChild(card);
+        }
+      });
+
+      existingCards.forEach(el => el.remove());
+      lucide.createIcons();
+    }
+
+    let pendingDeleteTag = null;
+    function confirmDeleteTag(tag) {
+      if (pendingDeleteTag === tag.__backendId) {
+        deleteTag(tag);
+        pendingDeleteTag = null;
+      } else {
+        pendingDeleteTag = tag.__backendId;
+        showToast('Click delete again to confirm', 'error');
+        setTimeout(() => { pendingDeleteTag = null; }, 3000);
+      }
+    }
+
+    async function deleteTag(tag) {
+      const result = await window.dataSdk.delete(tag);
+      if (result.isOk) showToast(`Tag "${tag.name}" deleted`);
+      else showToast('Failed to delete tag', 'error');
+    }
+
+    // ========== RENDER ITEMS ==========
+    function renderItems() {
+      if (activeTab === 'tags') return;
+      const container = document.getElementById('items-container');
+      const emptyState = document.getElementById('empty-state');
+
+      let items = allData.filter(d => d.type === 'item' || d.type === 'request');
+
+      // Filter by tab
+      if (activeTab === 'floor') items = items.filter(i => i.location === 'floor');
+      else if (activeTab === 'basement') items = items.filter(i => i.location === 'basement');
+      else if (activeTab === 'fridge-inside') items = items.filter(i => i.location === 'fridge-inside');
+      else if (activeTab === 'fridge-outside') items = items.filter(i => i.location === 'fridge-outside');
+      else if (activeTab === 'grocery') items = items.filter(i => i.location === 'grocery' || i.on_grocery_list || i.type === 'request');
+
+      // Filter by search
+      if (searchQuery) {
+        items = items.filter(i =>
+          i.name.toLowerCase().includes(searchQuery) ||
+          (i.tag && i.tag.toLowerCase().includes(searchQuery)) ||
+          (i.added_by && i.added_by.toLowerCase().includes(searchQuery))
+        );
+      }
+
+      items.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      if (items.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const existingCards = new Map([...container.children].map(el => [el.dataset.itemId, el]));
+      const seenIds = new Set();
+
+      items.forEach((item, idx) => {
+        const id = item.__backendId;
+        seenIds.add(id);
+        const isLow = item.quantity > 0 && item.quantity <= item.low_stock_threshold;
+        const isOut = item.quantity === 0 && !item.on_grocery_list && item.location !== 'grocery' && item.type !== 'request';
+        const isGrocery = item.location === 'grocery' || item.on_grocery_list;
+        const isRequest = item.type === 'request';
+
+        if (existingCards.has(id)) {
+          const el = existingCards.get(id);
+          updateItemCard(el, item, isLow, isOut, isGrocery, isRequest);
+          existingCards.delete(id);
+        } else {
+          const card = createItemCard(item, isLow, isOut, isGrocery, isRequest, idx);
+          container.appendChild(card);
+        }
+      });
+
+      existingCards.forEach(el => el.remove());
+      lucide.createIcons();
+    }
+
+    function createItemCard(item, isLow, isOut, isGrocery, isRequest, idx) {
+      const card = document.createElement('div');
+      card.dataset.itemId = item.__backendId;
+      card.className = 'item-card p-4 rounded-xl slide-up';
+      card.style.cssText = `background-color: #ffffff; border: 1px solid ${isOut ? '#c45c4a' : isLow ? '#e8a94e' : isRequest ? '#e8c9b8' : '#e8e0d4'}; animation-delay: ${idx * 0.05}s;`;
+      card.innerHTML = buildItemHTML(item, isLow, isOut, isGrocery, isRequest);
+      attachItemEvents(card, item);
+      return card;
+    }
+
+    function updateItemCard(el, item, isLow, isOut, isGrocery, isRequest) {
+      el.style.borderColor = isOut ? '#c45c4a' : isLow ? '#e8a94e' : isRequest ? '#e8c9b8' : '#e8e0d4';
+      el.innerHTML = buildItemHTML(item, isLow, isOut, isGrocery, isRequest);
+      attachItemEvents(el, item);
+    }
+
+    function buildItemHTML(item, isLow, isOut, isGrocery, isRequest) {
+      const config = window.elementSdk.config || defaultConfig;
+      const floorLabel = config.floor_label || defaultConfig.floor_label;
+      const basementLabel = config.basement_label || defaultConfig.basement_label;
+      const fridgeInsideLabel = config.fridge_inside_label || defaultConfig.fridge_inside_label;
+      const fridgeOutsideLabel = config.fridge_outside_label || defaultConfig.fridge_outside_label;
+      const locLabel = item.location === 'floor' ? floorLabel : item.location === 'basement' ? basementLabel : item.location === 'fridge-inside' ? fridgeInsideLabel : item.location === 'fridge-outside' ? fridgeOutsideLabel : 'Grocery List';
+
+      let statusBadge = '';
+      if (isRequest && item.request_status === 'pending') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium stock-pulse" style="background-color: #ffe8d6; color: #b8730b;">⏳ Pending</span>`;
+      } else if (isRequest && item.request_status === 'approved') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium" style="background-color: #e8f5e9; color: #2e7d32;">✓ Approved</span>`;
+      } else if (isRequest && item.request_status === 'denied') {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium" style="background-color: #ffebee; color: #c62828;">✗ Denied</span>`;
+      } else if (isLow) {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium stock-pulse" style="background-color: #fef3cd; color: #b8860b;">Low Stock</span>`;
+      } else if (isOut) {
+        statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium stock-pulse" style="background-color: #fde8e5; color: #c45c4a;">Out of Stock</span>`;
+      }
+
+      return `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-semibold text-sm truncate" style="color: #2c2c2c;">${escHtml(item.name)}</h3>
+              ${item.tag ? `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium" style="background-color: #e8e0d4; color: #5b7a5e;">${escHtml(item.tag)}</span>` : ''}
+              ${statusBadge}
+            </div>
+            <div class="flex items-center gap-3 mt-1.5 text-xs" style="color: #7a7067;">
+              <span>${locLabel}</span>
+              <span>·</span>
+              <span>by ${escHtml(item.added_by)}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            ${isRequest ? `
+              <div class="flex gap-1.5">
+                <button class="approve-request px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" style="background-color: #2e7d32; color: #f7f3ee;" title="Approve">✓</button>
+                <button class="deny-request px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" style="background-color: #c62828; color: #f7f3ee;" title="Deny">✗</button>
+              </div>
+            ` : !isGrocery ? `
+              <div class="flex items-center gap-1 rounded-lg p-1" style="background-color: #f7f3ee;">
+                <button class="qty-dec p-1 rounded-md transition-all" style="color: #5b7a5e;" title="Decrease">
+                  <i data-lucide="minus" style="width: 14px; height: 14px;"></i>
+                </button>
+                <span class="qty-display w-8 text-center text-sm font-bold" style="color: #2c2c2c;">${item.quantity}</span>
+                <button class="qty-inc p-1 rounded-md transition-all" style="color: #5b7a5e;" title="Increase">
+                  <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+                </button>
+              </div>
+            ` : `
+              <button class="move-to-pantry px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style="background-color: #5b7a5e; color: #f7f3ee;" title="Move to pantry">Got it!</button>
+            `}
+            <button class="item-delete p-1.5 rounded-md transition-all" style="color: #a89e91;" title="Delete">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function attachItemEvents(card, item) {
+      const decBtn = card.querySelector('.qty-dec');
+      const incBtn = card.querySelector('.qty-inc');
+      const delBtn = card.querySelector('.item-delete');
+      const moveBtn = card.querySelector('.move-to-pantry');
+      const approveBtn = card.querySelector('.approve-request');
+      const denyBtn = card.querySelector('.deny-request');
+
+      if (decBtn) decBtn.addEventListener('click', () => updateQty(item, -1));
+      if (incBtn) incBtn.addEventListener('click', () => updateQty(item, 1));
+      if (moveBtn) moveBtn.addEventListener('click', () => moveToPantry(item));
+      if (approveBtn) approveBtn.addEventListener('click', () => approveRequest(item));
+      if (denyBtn) denyBtn.addEventListener('click', () => denyRequest(item));
+
+      let deleteClickedOnce = false;
+      if (delBtn) delBtn.addEventListener('click', () => {
+        if (deleteClickedOnce) {
+          deleteItem(item);
+          deleteClickedOnce = false;
+        } else {
+          deleteClickedOnce = true;
+          delBtn.style.color = '#c45c4a';
+          showToast('Click delete again to confirm', 'error');
+          setTimeout(() => { deleteClickedOnce = false; if (delBtn) delBtn.style.color = '#a89e91'; }, 3000);
+        }
+      });
+    }
+
+    async function updateQty(item, delta) {
+      const newQty = Math.max(0, (item.quantity || 0) + delta);
+      const result = await window.dataSdk.update({ ...item, quantity: newQty });
+      if (!result.isOk) showToast('Failed to update', 'error');
+    }
+
+    async function moveToPantry(item) {
+      const result = await window.dataSdk.update({ ...item, location: 'floor', quantity: 1, on_grocery_list: false });
+      if (result.isOk) showToast(`${item.name} moved to pantry!`);
+      else showToast('Failed to move item', 'error');
+    }
+
+    async function approveRequest(item) {
+      // Convert request to item and approve
+      const result = await window.dataSdk.update({ ...item, type: 'item', request_status: 'approved', location: 'floor', quantity: item.quantity });
+      if (result.isOk) showToast(`${item.name} approved and added to pantry!`);
+      else showToast('Failed to approve', 'error');
+    }
+
+    async function denyRequest(item) {
+      const result = await window.dataSdk.update({ ...item, request_status: 'denied' });
+      if (result.isOk) showToast(`${item.name} request denied`);
+      else showToast('Failed to deny', 'error');
+    }
+
+    async function deleteItem(item) {
+      const result = await window.dataSdk.delete(item);
+      if (result.isOk) showToast(`${item.name} removed`);
+      else showToast('Failed to delete', 'error');
+    }
+
+    // ========== QUICK ACTIONS ==========
+    document.getElementById('add-low-stock-btn').addEventListener('click', async () => {
+      const items = allData.filter(d => d.type === 'item' && d.location !== 'grocery' && d.quantity > 0 && d.quantity <= d.low_stock_threshold);
+      if (items.length === 0) {
+        showToast('No low stock items found', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('add-low-stock-btn');
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+
+      let added = 0;
+      for (const item of items) {
+        if (!item.on_grocery_list) {
+          const result = await window.dataSdk.update({ ...item, on_grocery_list: true });
+          if (result.isOk) added++;
+        }
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="plus" style="width:16px;height:16px;"></i> Add All Low Stock Items to Grocery List';
+      lucide.createIcons();
+      showToast(`Added ${added} item${added !== 1 ? 's' : ''} to grocery list!`);
+    });
+
+    function escHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    // Init icons
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9dbde6d442762ed9',t:'MTc3MzQzNDkyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
